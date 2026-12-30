@@ -29,7 +29,7 @@ function countFields(data: Buffer): string {
   const answers: string[] = [];
   let fields = 1;
   let insideQuotes = false;
-  let lineHasBytes = false;
+  let currentLineHasBytes = false;
 
   for (let i = 0; i < data.length; i++) {
     const byte = data[i];
@@ -37,9 +37,9 @@ function countFields(data: Buffer): string {
       answers.push(String(fields));
       fields = 1;
       insideQuotes = false;
-      lineHasBytes = false;
+      currentLineHasBytes = false;
     } else if (byte === QUOTE) {
-      lineHasBytes = true;
+      currentLineHasBytes = true;
       if (insideQuotes && data[i + 1] === QUOTE) {
         // Doubled quote inside quotes: one literal quote, flag stays on.
         // The pair can never straddle a line end, since the next byte
@@ -49,14 +49,14 @@ function countFields(data: Buffer): string {
         insideQuotes = !insideQuotes;
       }
     } else {
-      lineHasBytes = true;
+      currentLineHasBytes = true;
       if (byte === COMMA && !insideQuotes) fields++;
     }
   }
 
   // The brief guarantees a trailing LF, so this only fires on a final
   // unterminated line, which is still one line with its fields.
-  if (lineHasBytes) answers.push(String(fields));
+  if (currentLineHasBytes) answers.push(String(fields));
 
   return answers.length === 0 ? "" : answers.join("\n") + "\n";
 }
